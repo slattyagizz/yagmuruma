@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sana Özel</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* Genel Ayarlar */
+        body {
+            overflow: hidden; /* Ana sahnede scroll olmasın */
+            font-family: 'Montserrat', sans-serif;
+            background-color: #fce7f3; /* Light Pink */
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .handwritten {
+            font-family: 'Great Vibes', cursive;
+        }
+
+        /* --- GİRİŞ EKRANI --- */
+        #intro-overlay {
+            transition: opacity 2s ease-in-out;
+            z-index: 9999;
+            cursor: pointer;
+        }
+        #intro-text {
+            transition: transform 1.5s ease-in-out;
+        }
+
+        /* --- SAHNE DÜZENİ --- */
+        #main-scene {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+        }
+
+        /* --- ZARF --- */
+        .envelope-container {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            transition: transform 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 30;
+            cursor: pointer;
+        }
+        .envelope-container.move-down {
+            transform: translateY(350px);
+            pointer-events: none;
+        }
+        .envelope-body {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 100%;
+            background: #e08d9c; border-radius: 0 0 10px 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3); z-index: 10;
+        }
+        .flap { position: absolute; width: 0; height: 0; border-style: solid; }
+        .flap-top {
+            top: 0; left: 0; border-width: 100px 150px 0 150px;
+            border-color: #e89eb0 transparent transparent transparent;
+            z-index: 30; transform-origin: top;
+            transition: transform 0.6s ease-in-out, z-index 0.6s linear;
+        }
+        .flap-top.open { transform: rotateX(180deg); z-index: 1; }
+        .flap-right { top: 0; right: 0; border-width: 100px 150px 100px 0; border-color: transparent #d67c8e transparent transparent; z-index: 20; }
+        .flap-left { top: 0; left: 0; border-width: 100px 0 100px 150px; border-color: transparent transparent transparent #d67c8e; z-index: 20; }
+        .flap-bottom { bottom: 0; left: 0; border-width: 0 150px 110px 150px; border-color: transparent transparent #e08d9c transparent; z-index: 21; border-radius: 0 0 10px 10px; }
+        
+        .wax-seal {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 50px; height: 50px;
+            background: radial-gradient(circle, #d32f2f 0%, #b71c1c 100%);
+            border-radius: 50%; box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            z-index: 40; display: flex; align-items: center; justify-content: center;
+            font-size: 24px; color: #ffcccc; transition: opacity 0.5s;
+        }
+
+        /* --- OKLAR --- */
+        .envelope-hints {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 320px; height: 320px; pointer-events: none; z-index: 50;
+            transition: opacity 0.8s ease-out;
+        }
+        .fade-out { opacity: 0 !important; }
+        .arrow {
+            position: absolute; font-size: 2rem; color: #ef4444; font-weight: bold;
+            animation: bounce-radial 1.5s infinite;
+        }
+        .arrow:nth-child(2) { top: 0; left: 50%; transform: translateX(-50%); } 
+        .arrow:nth-child(3) { bottom: 0; left: 50%; transform: translateX(-50%) rotate(180deg); } 
+        .arrow:nth-child(4) { left: 0; top: 50%; transform: translateY(-50%) rotate(-90deg); } 
+        .arrow:nth-child(5) { right: 0; top: 50%; transform: translateY(-50%) rotate(90deg); }
+        .arrow:nth-child(6) { top: 15%; left: 15%; transform: rotate(-45deg); }
+        .arrow:nth-child(7) { top: 15%; right: 15%; transform: rotate(45deg); }
+        .arrow:nth-child(8) { bottom: 15%; left: 15%; transform: rotate(-135deg); }
+        .arrow:nth-child(9) { bottom: 15%; right: 15%; transform: rotate(135deg); }
+
+        .open-text {
+            position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%);
+            color: #dc2626; font-size: 1.5rem; font-weight: 900; z-index: 55;
+            animation: pulse 1s infinite; text-shadow: 0 2px 5px white;
+        }
+        @keyframes bounce-radial { 0%, 100% { margin-top: 0; } 50% { margin-top: -10px; } }
+
+        /* --- KAĞIT --- */
+        .paper-wrapper {
+            position: absolute; width: 320px; height: 500px;
+            top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.1);
+            opacity: 0; transition: all 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 5; display: flex; justify-content: center; align-items: center;
+        }
+        .paper-wrapper.active { opacity: 1; transform: translate(-50%, -50%) scale(1); z-index: 60; }
+        .paper {
+            width: 90%; height: 90%; max-height: 80vh;
+            background: #f4e4bc;
+            background-image: radial-gradient(#e6d2aa 20%, transparent 20%), radial-gradient(#dbc496 20%, transparent 20%);
+            background-size: 50px 50px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3), inset 0 0 30px #8b4513;
+            border-radius: 5px; position: relative; overflow: hidden;
+            cursor: pointer; transition: transform 0.3s;
+        }
+        .paper-content {
+            height: 100%; overflow-y: auto; padding: 25px; padding-bottom: 60px;
+            opacity: 0; transition: opacity 1s; text-align: center;
+            scrollbar-width: thin; scrollbar-color: #8b0000 transparent;
+        }
+        .click-hint-overlay {
+            position: absolute; inset: 0; display: flex; justify-content: center; align-items: center;
+            background: rgba(244, 228, 188, 0.3); z-index: 65; pointer-events: none;
+        }
+        .click-text-inner {
+            background: rgba(255,255,255,0.7); padding: 10px 20px; border-radius: 20px;
+            color: #8b0000; font-weight: bold; font-size: 1.2rem; animation: pulse 1.5s infinite;
+        }
+
+        /* Sayaç */
+        .timer-container {
+            position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(255,255,255,0.8); padding: 5px 15px; border-radius: 20px;
+            border: 1px solid #8b0000; opacity: 0; transition: opacity 0.5s; z-index: 70; pointer-events: none;
+        }
+
+        /* Efektler */
+        .wrinkled-3 { filter: contrast(1.4) sepia(0.5) blur(0.5px); transform: scale(0.95) rotate(1deg); }
+        .wrinkled-2 { filter: contrast(1.2) sepia(0.3); transform: scale(0.98) rotate(-1deg); }
+        .wrinkled-1 { filter: contrast(1.1) sepia(0.1); transform: scale(0.99); }
+        .smooth { filter: contrast(1) sepia(0.05); transform: scale(1); cursor: default; }
+
+        /* --- FİNAL EKRANI (Outro) --- */
+        #outro-overlay {
+            transition: opacity 3s ease-in-out;
+            z-index: 100;
+        }
+        
+        /* --- ANILAR BUTONU --- */
+        #memory-button-container {
+            position: absolute;
+            bottom: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 1s ease-in;
+            z-index: 110;
+            cursor: pointer;
+        }
+        .memory-polaroid {
+            background: white;
+            padding: 15px 15px 40px 15px;
+            box-shadow: 0 0 20px rgba(255,255,255,0.2);
+            transform: rotate(-3deg);
+            transition: transform 0.3s;
+            text-align: center;
+        }
+        .memory-polaroid:hover {
+            transform: rotate(0deg) scale(1.1);
+        }
+        .memory-img-placeholder {
+            width: 150px;
+            height: 150px;
+            background: #ffecf0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+        }
+        .memory-text {
+            color: #333;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: bold;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        /* --- GALERİ SAYFASI --- */
+        #gallery-section {
+            position: fixed;
+            inset: 0;
+            background: black;
+            z-index: 200;
+            overflow-y: auto;
+            display: none; 
+            opacity: 0;
+            transition: opacity 1s;
+        }
+        
+        .gallery-header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            text-align: center;
+            color: white;
+            padding: 20px;
+            background: linear-gradient(to bottom, black, transparent);
+            z-index: 210;
+            font-weight: bold;
+            font-size: 1.2rem;
+            animation: pulse 2s infinite;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            padding: 80px 20px 50px 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .photo-frame {
+            position: relative;
+            background: repeating-linear-gradient(45deg, #ef4444, #ef4444 10px, #ffffff 10px, #ffffff 20px);
+            padding: 8px;
+            box-shadow: 0 5px 15px rgba(255,255,255,0.1);
+            border-radius: 4px;
+            transform: rotate(var(--rot));
+        }
+        .photo-inner {
+            width: 100%; aspect-ratio: 1 / 1.2; background: #222; overflow: hidden; display: flex; align-items: center; justify-content: center;
+        }
+        .photo-inner img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* --- BİTİRİŞ BÖLÜMÜ --- */
+        #finish-container {
+            grid-column: span 2; /* 2 sütunu da kapla */
+            text-align: center;
+            margin-top: 50px;
+            margin-bottom: 50px;
+            color: white;
+            opacity: 0; /* JS ile görünür olacak */
+            transition: opacity 2s;
+        }
+        
+        .finish-text {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(255,192,203, 0.8);
+        }
+
+        .finish-btn {
+            background: linear-gradient(45deg, #ff0055, #ff5588);
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 0, 85, 0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+            animation: pulse 2s infinite;
+        }
+        .finish-btn:active { transform: scale(0.95); }
+
+        /* --- FİNAL HAVAİ FİŞEK VE EFEKTLER --- */
+        .firework-particle {
+            position: absolute;
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 300;
+        }
+        @keyframes explode {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        .floater {
+            position: fixed;
+            bottom: -50px;
+            font-size: 2rem;
+            pointer-events: none;
+            z-index: 290;
+            animation: floatUp linear forwards;
+        }
+        @keyframes floatUp {
+            to { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* --- SİYAH PERDE (SON) --- */
+        #the-end-blackout {
+            position: fixed; inset: 0; background: black;
+            z-index: 9999; opacity: 0; pointer-events: none;
+            transition: opacity 5s ease-in-out; /* 5 saniyede kararır */
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- SESLER -->
+    <audio id="bg-music" loop preload="auto">
+        <source src="C:\Users\yagiz\Desktop\VD\Birseyler\nights_like_this.mp3" type="audio/mpeg">
+    </audio>
+    <!-- Havai Fişek Sesi -->
+    <audio id="fw-sound" src="https://www.soundjay.com/nature/sounds/fireworks-1.mp3" preload="auto"></audio>
+
+
+    <!-- Giriş Ekranı -->
+    <div id="intro-overlay" class="fixed inset-0 bg-black flex items-center justify-center p-8 text-center cursor-pointer">
+        <h1 id="intro-text" class="text-white text-2xl md:text-5xl font-bold leading-relaxed max-w-4xl">
+            Merhaba hayatım bugün buluşamadığımız için bende hiç değilse böyle bir hediye yapayım dedim
+        </h1>
+    </div>
+
+    <!-- Yan Bilgilendirme -->
+    <div id="side-hints-container" class="fixed top-1/2 left-0 w-full -translate-y-1/2 flex justify-between px-2 pointer-events-none z-[5] opacity-0 transition-opacity duration-1000">
+        <div class="side-text text-[#be123c] font-bold text-sm tracking-widest [writing-mode:vertical-rl] opacity-70">Aşağı Kaydırarak<br>Okuyabilirsin 🫶🏽</div>
+        <div class="side-text text-[#be123c] font-bold text-sm tracking-widest [writing-mode:vertical-rl] opacity-70">Aşağı Kaydırarak<br>Okuyabilirsin 🫶🏽</div>
+    </div>
+
+    <!-- Ana Sahne -->
+    <div id="main-scene" class="opacity-0 transition-opacity duration-1000">
+        <!-- KAĞIT -->
+        <div id="paper-wrapper" class="paper-wrapper">
+            <div id="paper" class="paper wrinkled-3">
+                <div id="click-hint-overlay" class="click-hint-overlay">
+                    <div id="click-hint-text" class="click-text-inner">3 kez tıkla!</div>
+                </div>
+                <div id="letter-content" class="paper-content handwritten text-[#600f0f] text-lg leading-relaxed">
+                    <p class="mb-6 font-bold text-2xl">Canım Sevgilim,</p>
+                    <p class="mb-4">Her ne kadar bugün birlikte olamasakta her gün aklımda olman O günün Sevgililer Günü olmasına yetiyor Aşkım o yüzden aynı saatte aynı mekanda bulunmamız bunu kutlayamayacağımız anlamına gelmiyor 💗</p>
+                    <p class="mb-4">Her sıkıcı normal günümü sadece benimle konuşarak özel bir güne döndürdüğün için çok teşekkür ederim Hayatım İyi ki benim sevgilimsin İyi ki tanışıp konuşmuşuz hayattaki en büyük “İyi ki”m sensin.</p>
+                    <p class="mb-4">Seninle birlikte en ufak şeye gülmemizi çok seviyorum, Seninle birlikteyken kendim olabilmeyi ve başka bir kişilikte davranmak zorunda olmamayı çok seviyorum, Seninleyken evimde gibi hissetmeyi çok seviyorum,</p>
+                    <p class="mb-4">Birbirimizi zorlanmadan daha cümlenin yarısı bitmemişken anlayabilmemizi seviyorum, Dünyada ki sığınabileceğim tek kişi olup ne olursa olsun beni yargılamadan dinlemeni çok seviyorum, Şaka yada ciddi farketmez attığın tüm tripleri de çok seviyorum.</p>
+                    <p class="mb-4">En büyük konfor alanımı sana yazmadan önceki konfor alanımdan çıkarak bulabileceğimi hiç düşünmezdim ama iki doğru insan aynı yerde aynı zamanda olunca demek ki olabiliyormuş bunu da sayende öğrenmiş oldum çok teşekkür ederim Birtanem.</p>
+                    <p class="mb-4">Bazen dik dik sana bakıyorum garip geliyodur muhtemelen ama genelde sana bakıp “Amma şanslı bi adamım lan” diyorum ve öyle demediğim zamanlarda bile sana bakmayı çok seviyorum.</p>
+                    <p class="mb-4">Umarım ki birlikte daha bir sürü Sevgililer Günü kutlarız. İlk Sevgililer Günümüz biraz uzak ve deneyimsiz oldu ama git gide geliştirmeye çalışıcam.</p>
+                    <p class="mb-4">Ha bitirmeden, En sevdiğim şey Seninle birlikteyken ilişkiler hakkında yeni şeyler öğrenebilmek. Bazen sinirlendiriyorum falan ama hepsi tecrübesizlikten kaynaklanıyor seninle birlikte olduğum sürece hepsi ileride düzelicek merak etme ilerleyeceğim daha.</p>
+                    <p class="font-bold text-2xl mt-8 mb-8">Mutlu Sevgililer Günü Hayatım 💗💞🫶🏽</p>
+                </div>
+                <!-- SAYAÇ -->
+                <div id="timer-container" class="timer-container">
+                    <span class="text-[#8b0000] font-bold font-handwritten text-xl">Bekle!</span>
+                    <span id="timer-count" class="text-red-500 font-black text-lg min-w-[30px]">60</span>
+                </div>
+            </div>
+        </div>
+        <!-- ZARF ALANI -->
+        <div id="envelope-container" class="envelope-container">
+            <div id="envelope-hints" class="envelope-hints">
+                <div class="open-text">Aç!</div>
+                <div class="arrow">↓</div><div class="arrow">↓</div><div class="arrow">↓</div><div class="arrow">↓</div>
+                <div class="arrow">↓</div><div class="arrow">↓</div><div class="arrow">↓</div><div class="arrow">↓</div>
+            </div>
+            <div class="envelope-body"></div>
+            <div class="flap flap-left"></div>
+            <div class="flap flap-right"></div>
+            <div class="flap flap-bottom"></div>
+            <div id="flap-top" class="flap flap-top"></div>
+            <div id="seal" class="wax-seal">💗</div>
+        </div>
+    </div>
+
+    <!-- Final Efektler -->
+    <div id="flowers-layer" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+    <div id="final-message" class="final-msg-container opacity-0 transition-opacity duration-1000">
+        <h2 class="text-[#8b0000] text-3xl md:text-5xl font-black text-center leading-tight bg-pink-100/90 p-6 rounded-2xl border-4 border-white drop-shadow-2xl mx-4">
+            SENİ ÇOK SEVİYORUM ELİMDEN BU KADARI GELDİ BEĞENDİYSEN NE MUTLU BANA AŞKIM
+        </h2>
+    </div>
+
+    <!-- Kapanış (Outro) -->
+    <div id="outro-overlay" class="fixed inset-0 bg-black opacity-0 pointer-events-none flex flex-col items-center justify-center">
+        <h1 id="outro-text" class="text-white text-4xl md:text-6xl font-bold opacity-0 transition-opacity duration-1000 mb-10">İYİ Kİ BİRTANEM</h1>
+        <div id="memory-button-container">
+            <div class="memory-polaroid">
+                <div class="memory-img-placeholder">📸</div>
+                <div class="memory-text">Anılar (az da olsa) 🤗</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GALERİ SAYFASI -->
+    <div id="gallery-section">
+        <div class="gallery-header">Aşağı Kaydır 🫶🏽</div>
+        <div class="gallery-grid">
+            <div class="photo-frame" style="--rot: -2deg;"><div class="photo-inner"><img src="C:\Users\yagiz\Desktop\VD\Birseyler\foto1.jpeg" alt="Anı 1"></div></div>
+            <div class="photo-frame" style="--rot: 2deg;"><div class="photo-inner"><img src="C:\Users\yagiz\Desktop\VD\Birseyler\foto2.jpeg" alt="Anı 2"></div></div>
+            <div class="photo-frame" style="--rot: 1deg;"><div class="photo-inner"><img src="C:\Users\yagiz\Desktop\VD\Birseyler\foto3.jpeg" alt="Anı 3"></div></div>
+            <div class="photo-frame" style="--rot: -3deg;"><div class="photo-inner"><img src="C:\Users\yagiz\Desktop\VD\Birseyler\foto4.jpeg" alt="Anı 4"></div></div>
+            <div class="photo-frame" style="--rot: -1deg;"><div class="photo-inner"><img src="C:\Users\yagiz\Desktop\VD\Birseyler\foto5.jpeg" alt="Anı 5"></div></div>
+            <div class="photo-frame" style="--rot: 3deg;"><div class="photo-inner"><img src="C:\Users\yagiz\Desktop\VD\Birseyler\foto6.jpeg" alt="Anı 6"></div></div>
+            <div class="photo-frame" style="--rot: 3deg;"><div class="photo-inner"><img src="C:\Users\yagiz\Desktop\VD\Birseyler\foto7.jpeg" alt="Anı 7"></div></div>
+            <div class="photo-frame" style="--rot: 3deg;"><div class="photo-inner"><img src="C:\Users\yagiz\Desktop\VD\Birseyler\foto8.jpeg" alt="Anı 8"></div></div>
+            
+            <!-- BİTİRİŞ BÖLÜMÜ -->
+            <div id="finish-container">
+                <div class="finish-text">Sayfayı ben açtım kapatmakta sana düştü Aşkım :D</div>
+                <button id="finish-btn" class="finish-btn">Bitir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SİYAH PERDE (SON) -->
+    <div id="the-end-blackout"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const bgMusic = document.getElementById('bg-music');
+            const fwSound = document.getElementById('fw-sound'); // Havai Fişek Sesi
+            
+            // Müzik Başlatma
+            const playPromise = bgMusic.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(error => {
+                    console.log("Otomatik oynatma engellendi.");
+                    document.addEventListener('click', () => { bgMusic.play(); }, { once: true });
+                });
+            }
+
+            // Element Tanımları (Öncekiler aynen duruyor)
+            const introOverlay = document.getElementById('intro-overlay');
+            const introText = document.getElementById('intro-text');
+            const mainScene = document.getElementById('main-scene');
+            const envelopeContainer = document.getElementById('envelope-container');
+            const envelopeHints = document.getElementById('envelope-hints');
+            const flapTop = document.getElementById('flap-top');
+            const seal = document.getElementById('seal');
+            const paperWrapper = document.getElementById('paper-wrapper');
+            const paper = document.getElementById('paper');
+            const clickHintOverlay = document.getElementById('click-hint-overlay');
+            const clickHintText = document.getElementById('click-hint-text');
+            const letterContent = document.getElementById('letter-content');
+            const sideHintsContainer = document.getElementById('side-hints-container');
+            const timerContainer = document.getElementById('timer-container');
+            const timerCount = document.getElementById('timer-count');
+            const flowersLayer = document.getElementById('flowers-layer');
+            const finalMessage = document.getElementById('final-message');
+            const outroOverlay = document.getElementById('outro-overlay');
+            const outroText = document.getElementById('outro-text');
+            const memoryButton = document.getElementById('memory-button-container');
+            const gallerySection = document.getElementById('gallery-section');
+            
+            // YENİ: Bitir Butonu
+            const finishContainer = document.getElementById('finish-container');
+            const finishBtn = document.getElementById('finish-btn');
+            const theEndBlackout = document.getElementById('the-end-blackout');
+
+            // --- Giriş ---
+            setTimeout(() => { introOverlay.style.opacity = '0.5'; }, 500);
+            setTimeout(() => {
+                introText.style.transform = 'translateX(-100vw)';
+                introOverlay.style.opacity = '0';
+                setTimeout(() => {
+                    introOverlay.style.display = 'none';
+                    mainScene.classList.remove('opacity-0');
+                    mainScene.classList.add('opacity-100');
+                }, 1000);
+            }, 8000);
+
+            // --- Zarf ---
+            let isEnvelopeOpen = false;
+            envelopeContainer.addEventListener('click', () => {
+                if(isEnvelopeOpen) return;
+                isEnvelopeOpen = true;
+                envelopeHints.classList.add('fade-out');
+                seal.style.opacity = '0';
+                flapTop.classList.add('open');
+                setTimeout(() => {
+                    envelopeContainer.classList.add('move-down');
+                    paperWrapper.classList.add('active');
+                }, 500);
+            });
+
+            // --- Kağıt ---
+            let clicks = 0;
+            paper.addEventListener('click', () => {
+                if(clicks >= 3) return;
+                clicks++;
+                if(clicks === 1) { paper.className = 'paper wrinkled-2'; clickHintText.textContent = "2 kez daha tıkla!"; } 
+                else if(clicks === 2) { paper.className = 'paper wrinkled-1'; clickHintText.textContent = "Son kez tıkla!"; } 
+                else if(clicks === 3) {
+                    paper.className = 'paper smooth';
+                    clickHintOverlay.style.display = 'none'; 
+                    letterContent.style.opacity = '1';
+                    sideHintsContainer.style.opacity = '1';
+                    startCountdown();
+                }
+            });
+
+            // --- Sayaç ---
+            function startCountdown() {
+                timerContainer.style.opacity = '1';
+                let timeLeft = 40; 
+                const countdownInterval = setInterval(() => {
+                    timeLeft--;
+                    timerCount.textContent = timeLeft;
+                    if (timeLeft <= 0) {
+                        clearInterval(countdownInterval);
+                        timerContainer.style.opacity = '0';
+                        startFinale();
+                    }
+                }, 1000);
+            }
+
+            // --- Final 1 (Zambaklar) ---
+            function startFinale() {
+                sideHintsContainer.style.opacity = '0';
+                const lilySVG = `<svg viewBox="0 0 200 200" width="100%" height="100%" overflow="visible"><defs><radialGradient id="pG" cx="50%" cy="50%" r="60%" fx="50%" fy="80%"><stop offset="0%" style="stop-color:#fff0f5"/><stop offset="40%" style="stop-color:#ff69b4"/><stop offset="100%" style="stop-color:#8b0000"/></radialGradient></defs><g><path d="M100,100 Q140,40 100,10 Q60,40 100,100" fill="url(#pG)" stroke="#8b0000" transform="rotate(60,100,100)"/><path d="M100,100 Q140,40 100,10 Q60,40 100,100" fill="url(#pG)" stroke="#8b0000" transform="rotate(180,100,100)"/><path d="M100,100 Q140,40 100,10 Q60,40 100,100" fill="url(#pG)" stroke="#8b0000" transform="rotate(300,100,100)"/><path d="M100,100 Q150,50 100,5 Q50,50 100,100" fill="url(#pG)" stroke="#8b0000"/><path d="M100,100 Q150,50 100,5 Q50,50 100,100" fill="url(#pG)" stroke="#8b0000" transform="rotate(120,100,100)"/><path d="M100,100 Q150,50 100,5 Q50,50 100,100" fill="url(#pG)" stroke="#8b0000" transform="rotate(240,100,100)"/><circle cx="100" cy="60" r="2" fill="#800"/><circle cx="95" cy="70" r="1.5" fill="#800"/><circle cx="105" cy="70" r="1.5" fill="#800"/></g></svg>`;
+                const positions = [{x:0,y:-50,r:0}, {x:35,y:-35,r:45}, {x:50,y:0,r:90}, {x:35,y:35,r:135}, {x:0,y:50,r:180}, {x:-35,y:35,r:225}, {x:-50,y:0,r:270}, {x:-35,y:-35,r:315}];
+                positions.forEach((pos, i) => {
+                    const el = document.createElement('div');
+                    el.className = 'lily absolute w-[150px] h-[150px] z-[80] drop-shadow-2xl opacity-0 transition-all duration-[2000ms] ease-out';
+                    el.innerHTML = lilySVG;
+                    el.style.left = '50%'; el.style.top = '50%';
+                    el.style.transform = `translate(-50%, -50%) translate(${pos.x * 3}vw, ${pos.y * 3}vh)`;
+                    flowersLayer.appendChild(el);
+                    setTimeout(() => {
+                        el.style.transform = `translate(-50%, -50%) translate(${pos.x * 0.8}vw, ${pos.y * 0.8}vh) rotate(${pos.r}deg) scale(1.3)`;
+                        el.style.opacity = '1';
+                        setTimeout(() => { el.style.transform = `translate(-50%, -50%) translate(${pos.x * 3}vw, ${pos.y * 3}vh) scale(0.5)`; el.style.opacity = '0'; }, 4000);
+                    }, i * 150);
+                });
+                setTimeout(() => {
+                    finalMessage.style.opacity = '1';
+                    setTimeout(triggerOutro, 5000);
+                }, 2500);
+            }
+
+            // --- Outro ve Galeriye Geçiş ---
+            function triggerOutro() {
+                outroOverlay.style.pointerEvents = 'auto';
+                outroOverlay.style.opacity = '1';
+                const birdSVG = `<svg viewBox="0 0 100 80" width="100%" height="100%" fill="white"><path d="M10,40 Q30,10 50,40 Q70,10 90,40 L 80,50 L 50,45 L 20,50 Z"/></svg><div style="position:absolute; top:20px; left:20px; font-size:20px;">💗</div>`;
+                for(let i=0; i<3; i++){
+                    const b = document.createElement('div');
+                    b.className = 'bird absolute left-[-10vw] w-[50px] z-[110] opacity-0';
+                    b.innerHTML = birdSVG;
+                    b.style.top = (30 + i*15) + '%';
+                    b.style.animation = `fly 6s linear forwards ${i * 1.5}s`;
+                    outroOverlay.appendChild(b);
+                }
+                setTimeout(() => {
+                    outroText.style.opacity = '1';
+                    setTimeout(() => { memoryButton.style.opacity = '1'; }, 2000);
+                }, 4000);
+            }
+
+            memoryButton.addEventListener('click', () => {
+                outroOverlay.style.opacity = '0';
+                setTimeout(() => { outroOverlay.style.display = 'none'; }, 1000);
+                gallerySection.style.display = 'block';
+                setTimeout(() => {
+                    gallerySection.style.opacity = '1';
+                    document.body.style.overflow = 'auto'; 
+                    finishContainer.style.opacity = '1'; // Bitiriş kısmını göster
+                }, 100);
+            });
+
+            // --- BİTİR BUTONU AKSİYONLARI ---
+            finishBtn.addEventListener('click', () => {
+                // 1. Havai Fişek Sesi
+                fwSound.volume = 1.0;
+                fwSound.play();
+
+                // 2. Havai Fişekler (20 adet)
+                for(let i=0; i<20; i++) {
+                    setTimeout(launchFirework, Math.random() * 2000); // 2 saniye içinde rastgele
+                }
+
+                // 3. Uçuşan Objeler (Kalp, Kelebek, Çiçek)
+                const emojis = ['💗', '🦋', '🌸', '⚜️', '✨'];
+                for(let i=0; i<30; i++) {
+                    setTimeout(() => {
+                        const floater = document.createElement('div');
+                        floater.className = 'floater';
+                        floater.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                        floater.style.left = Math.random() * 100 + 'vw';
+                        floater.style.animationDuration = (3 + Math.random() * 4) + 's'; // 3-7sn arası
+                        document.body.appendChild(floater);
+                    }, i * 100);
+                }
+
+                // 4. 10 Saniye Sonra Karartma ve Ses Kısma
+                setTimeout(endSequence, 10000);
+            });
+
+            function launchFirework() {
+                // Basit CSS Partikül Patlaması
+                const x = Math.random() * window.innerWidth;
+                const y = Math.random() * (window.innerHeight * 0.8);
+                const colors = ['#ff0055', '#ffcc00', '#00ddff', '#ff55ff', '#ffffff'];
+                const color = colors[Math.floor(Math.random() * colors.length)];
+
+                // Merkez noktası
+                for(let i=0; i<20; i++) {
+                    const p = document.createElement('div');
+                    p.className = 'firework-particle';
+                    p.style.backgroundColor = color;
+                    p.style.left = x + 'px';
+                    p.style.top = y + 'px';
+                    
+                    // Rastgele yön (CSS Variable ile gönder)
+                    const angle = Math.random() * Math.PI * 2;
+                    const velocity = 50 + Math.random() * 100;
+                    const tx = Math.cos(angle) * velocity + 'px';
+                    const ty = Math.sin(angle) * velocity + 'px';
+                    
+                    p.style.setProperty('--tx', tx);
+                    p.style.setProperty('--ty', ty);
+                    
+                    p.style.animation = `explode 1s ease-out forwards`;
+                    document.body.appendChild(p);
+
+                    // Temizlik
+                    setTimeout(() => p.remove(), 1000);
+                }
+            }
+
+            function endSequence() {
+                // Ekranı Karart
+                theEndBlackout.style.opacity = '1';
+
+                // Sesleri Yavaşça Kıs
+                const fadeAudio = setInterval(() => {
+                    if(bgMusic.volume > 0.05) {
+                        bgMusic.volume -= 0.05;
+                        fwSound.volume -= 0.05;
+                    } else {
+                        bgMusic.pause();
+                        fwSound.pause();
+                        clearInterval(fadeAudio);
+                    }
+                }, 200); // 200ms'de bir kıs (toplam 4-5 sn sürer)
+            }
+
+        });
+    </script>
+    <style>
+        @keyframes fly { to { transform: translateX(120vw) translateY(-20vh) scale(0.5); opacity: 1; } }
+    </style>
+</body>
+</html>
